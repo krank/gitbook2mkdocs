@@ -59,6 +59,7 @@ def copy_files(docs_source_dir: Path, docs_target_dir: Path, full_asset_target_d
 
         ux.print('... done copying md-pages tree')
     else:
+        # TODO: Why is this line about asset target dir here?
         ux.print(f'... please delete {full_asset_target_dir}')
         ux.print('Aborting!')
 
