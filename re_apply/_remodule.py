@@ -3,7 +3,6 @@ import re
 
 class ReModule:
     name = '_default'
-    # pattern: re.Pattern[str] = re.compile('')
     pattern: list[re.Pattern[str]] = []
 
     def __init__(self):

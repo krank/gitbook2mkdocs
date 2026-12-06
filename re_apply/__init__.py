@@ -19,6 +19,7 @@ plugins_to_use: list[str] = ['tag',
                              'images',
                              'file',
                              'listitem',
+                             'foldable'
                              ]
 
 loaded_plugins: dict[str, _remodule.ReModule] = {}
