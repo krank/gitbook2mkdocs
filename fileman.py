@@ -110,6 +110,10 @@ def copy_extra_files(docs_target_dir: Path, extra_source_dir: Path):
     if extra_source_dir.exists():
         ux.print('Copying extra files')
         for source_file in extra_source_dir.glob('**/*'):
+            # Don't need to copy directories
+            if (source_file.is_dir()): 
+              continue
+
             target_file: Path = docs_target_dir / \
                 source_file.relative_to(extra_source_dir)
             ux.print(f' {source_file} >> {target_file}')
