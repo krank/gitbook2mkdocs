@@ -6,6 +6,8 @@
 # TODO: Proper instructions in README
 # FIXME: Links to hidden files need to be recognized
 # FIXME: There's some kind of weird bug in nav generation...
+# FIXME: Details/admonitions; foldable blocks
+# FIXME: Image captions (reference/value types)
 
 from pathlib import Path
 from argparse import ArgumentParser
