@@ -2,22 +2,21 @@
 
 import re
 import os
+import yaml
 from pathlib import Path
 
-import yaml
-
 import ux
+import fileman
 
 Yml_dict_type = dict[str, list[str | dict[str, str]]]
 
-nav_filename = Path('.nav.yml')
-summary_filename = Path('SUMMARY.md')
+nav_filename = Path(".nav.yml")
+summary_filename = Path("SUMMARY.md")
 tag_output_file = Path("tags.xml")
 
 # Prepare regexp
 name_trim_pattern = re.compile(r"^(##?|\*) ")
-name_sub_pattern = re.compile(
-    r'\[(?P<title>.*)\]\((?P<filename>.*.md)\)')
+name_sub_pattern = re.compile(r"\[(?P<title>.*)\]\((?P<filename>.*.md)\)")
 
 # Set flags
 flag_tag_write = False
@@ -37,10 +36,14 @@ def tag_print(text: str, indent: int) -> None:
         with tag_output_file.open("a", encoding="utf-8") as file:
             file.write(line + "\n")
 
-def parse(yml_dict: Yml_dict_type,
-          lines: list[str],
-          current_line: int,
-          current_indent: int) -> tuple[Yml_dict_type, int, int]:
+
+def parse(
+    base_dir: Path,
+    yml_dict: Yml_dict_type,
+    lines: list[str],
+    current_line: int,
+    current_indent: int,
+) -> tuple[Yml_dict_type, int, int]:
 
     # --------------------------------------------------------------------------
     # Title
@@ -54,13 +57,14 @@ def parse(yml_dict: Yml_dict_type,
     # If title has a path, use that instead
     title_data = name_sub_pattern.match(current_title)
 
-    title_filename = Path(title_data.group('filename')) \
-        if title_data and 'filename' in title_data.groupdict() \
+    title_filename = (
+        Path(title_data.group("filename"))
+        if title_data and "filename" in title_data.groupdict()
         else None
+    )
 
     if title_data and title_filename:
-        current_title = (title_filename.parent /
-                         nav_filename).as_posix()
+        current_title = (title_filename.parent / nav_filename).as_posix()
 
     # If base title ("Table of contents"), just use ".nav.yml"
     if current_indent == 0:
@@ -69,7 +73,7 @@ def parse(yml_dict: Yml_dict_type,
     # --------------------------------------------------------------------------
     # Prep
 
-    if (isinstance(current_title, Path)):
+    if isinstance(current_title, Path):
         current_title = current_title.as_posix()
 
     yml_dict[current_title] = []
@@ -117,27 +121,27 @@ def parse(yml_dict: Yml_dict_type,
                 yml_dict[new_key] = yml_dict.pop(current_title)
 
             # Then return to previous level, but make it repeat this line
-            return (yml_dict, current_line-1, current_indent-1)
+            return (yml_dict, current_line - 1, current_indent - 1)
 
         # If line starts a new chapter ("##") and we're at level 0
         #  then recurse into a new run
         #  and then add this chapter's directory to main node's list
         elif line.startswith("## ") and current_indent == 0:
 
-            (yml_dict, current_line, current_indent) = parse(
-                yml_dict, lines, current_line, current_indent + 1)
+            yml_dict, current_line, current_indent = parse(
+                base_dir, yml_dict, lines, current_line, current_indent + 1
+            )
 
             # When the run's ended, the last key added should match
             #  this chapter, so combine the chapter's title with its path
             #  e.g. Chapter Title : chapter-title
             last_added_key = Path(list(yml_dict)[-1])
-            line_to_add = {
-                line_trimmed: last_added_key.parent.as_posix()}
+            line_to_add = {line_trimmed: last_added_key.parent.as_posix()}
 
             yml_dict[current_title].append(line_to_add)
 
         # ------------------------------------------------------------------------------
-        # Handle common lines
+        # Handle common (non-chapter) lines
 
         if line.lstrip().startswith("* "):
 
@@ -145,8 +149,9 @@ def parse(yml_dict: Yml_dict_type,
             #  recurse into a new run, including the previous line as the first
 
             if line_indent > current_indent and current_indent > 0:
-                (yml_dict, current_line, current_indent) = parse(
-                    yml_dict, lines, current_line-1, current_indent + 1)
+                yml_dict, current_line, current_indent = parse(
+                    base_dir, yml_dict, lines, current_line - 1, current_indent + 1
+                )
 
             # If the line is less indented than the current run's level
             #  return back to previous level
@@ -162,29 +167,49 @@ def parse(yml_dict: Yml_dict_type,
                 line_data = name_sub_pattern.match(line_trimmed)
 
                 # If a filename can be extracted
-
-                if line_data and line_data.group('filename'):
-                    entry_filename = Path(line_data.group('filename')) \
-                        if line_data.group('filename') else Path("")
-                    entry_title = str(
-                        line_data.group('title')
-                    ).replace('\\', "")
+                if line_data and line_data.group("filename"):
+                    entry_filename = (
+                        Path(line_data.group("filename"))
+                        if line_data.group("filename")
+                        else Path("")
+                    )
+                    entry_title = str(line_data.group("title")).replace("\\", "")
 
                     if ":" in entry_title:
                         entry_title = '"' + entry_title + '"'
 
                     line_to_add = ""
 
+                    # TODO: This is where we should read the frontmatter and see if hiding should be done
+                    fullpath = base_dir / entry_filename
+                    if fullpath.exists():
+                        frontmatter: Yml_dict_type = fileman.read_yml_frontmatter(fullpath)
+                        if (
+                            len(frontmatter) > 0
+                            and "hide" in frontmatter
+                            and "navigation" in frontmatter["hide"]
+                        ):
+                            current_line += 1
+                            continue
+
                     # For subsections, don't add the readme, add the last
                     #  section of the path instead, with the title
-                    if entry_filename.name == 'README.md' and entry_filename.parents and current_indent > 0:
-                        line_to_add = {
-                            entry_title: entry_filename.parent.name}
+                    #    Chapter
+                    #    ⌞ Subsection (Uses README entry, should be entered as just the directory)
+                    #      ⌞ Page
+                    if (
+                        entry_filename.name == "README.md"
+                        and entry_filename.parents
+                        and current_indent > 0
+                    ):
+                        line_to_add = {entry_title: entry_filename.parent.name}
 
-                    elif flag_always_use_titles:
-                        line_to_add = {
-                            entry_title: entry_filename.as_posix()}
+                    elif (
+                        flag_always_use_titles
+                    ):  # TODO: Check what was the point of this
+                        line_to_add = {entry_title: entry_filename.as_posix()}
                     else:
+                        # Default - just use the file name
                         line_to_add = entry_filename.name
 
                     tag_print(str(line_to_add) + "/", current_indent + 1)
@@ -211,9 +236,8 @@ def parse(yml_dict: Yml_dict_type,
         new_key = Path(common_base_path, nav_filename).as_posix()
         yml_dict[new_key] = yml_dict.pop(current_title)
 
-
     tag_print("/" + current_title, current_indent)
-    return (yml_dict, current_line, current_indent-1)
+    return (yml_dict, current_line, current_indent - 1)
 
 
 def make_nav_yml(base_dir: Path) -> Yml_dict_type:
@@ -225,48 +249,42 @@ def make_nav_yml(base_dir: Path) -> Yml_dict_type:
 
     yml_dict: Yml_dict_type = {}
 
-    lines = summary_full_filename \
-        .read_text(encoding='utf-8') \
-        .splitlines()
+    lines = summary_full_filename.read_text(encoding="utf-8").splitlines()
 
-    yml_dict = parse(yml_dict, lines, 0, 0)[0]
+    yml_dict = parse(base_dir, yml_dict, lines, 0, 0)[0]
 
     return yml_dict
 
-
-def remove_hidden_files(base_dir: Path, yml_dict: Yml_dict_type) -> Yml_dict_type:
-  pass
-
-
 def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
-    for filename, content in yml_dict.items():
-        
+    # Go through all .nav.yml files that should be created,
+    # create them one by one
+    for filename, nav_content in yml_dict.items():
         full_filename = base_dir / filename
-
-        yml_structure: Yml_dict_type = {
-            'ignore': ['*.hidden.md']
-        }
+        yml_structure: Yml_dict_type = {"ignore": []}
 
         if full_filename.parent == base_dir:
             yml_structure["ignore"].append("SUMMARY.md")
 
-        if flag_include_star:
-            content.append('*')
+        yml_structure["nav"] = nav_content
 
-        yml_structure["nav"] = content
+        if flag_include_star: # TODO: Consider removing wildcards altogether
+            yml_structure["nav"].append("*")
 
-        yml_str = yaml.safe_dump(yml_structure) \
-            .replace("'*'", '"*"')
+        # Serialize dictionary to yml format, and fix all 's to "s
+        yml_str = yaml.safe_dump(yml_structure)
+        yml_str = yml_str.replace("'*'", '"*"')
 
         try:
             with full_filename.open("w", encoding="utf-8") as file:
                 file.write(yml_str)
-            ux.print(f' Created {full_filename}')
+            ux.print(f" Created {full_filename}")
         except:
-            ux.print(f' Failed to create {full_filename}')
+            ux.print(f" Failed to create {full_filename}")
 
 
-def generate_nav_ymls(base_dir: Path, include_star: bool = True, always_use_titles: bool = False):
+def generate_nav_ymls(
+    base_dir: Path, include_star: bool = False, always_use_titles: bool = False
+):
     global flag_include_star
     global flag_always_use_titles
 
@@ -275,4 +293,4 @@ def generate_nav_ymls(base_dir: Path, include_star: bool = True, always_use_titl
 
     yml_dict = make_nav_yml(base_dir)
     create_files(base_dir, yml_dict)
-    ux.print(f'... {len(yml_dict)} nav yml files created')
+    ux.print(f"... {len(yml_dict)} nav yml files created")

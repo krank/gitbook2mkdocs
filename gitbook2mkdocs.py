@@ -92,9 +92,7 @@ assets_dict = filemod.modify_files(
 if args['generate_nav']:
     ux.header('Generate .nav.yml files for "awesome nav" plugin...')
 
-    summary_nav_yml.generate_nav_ymls(docs_target_dir,
-                                      include_star=True,
-                                      always_use_titles=False)
+    summary_nav_yml.generate_nav_ymls(docs_target_dir)
 
 # COPY AND RENAME ASSETS -------------------------------------------------------
 

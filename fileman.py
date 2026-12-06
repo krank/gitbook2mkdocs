@@ -102,21 +102,18 @@ def copy_assets(
             # Check if image exists with html-entities name
 
             if full_original_name.exists():
-
                 shutil.copy(str(full_original_name), str(full_new_name))
 
             else:
-
                 ux.print(f" ... missing: {full_original_name}")
 
         ux.print(f"... all {len(assets_dict)} assets renamed and copied")
 
     else:
-
         ux.print(f"... could not copy assets to {full_asset_targetdir}")
 
-def copy_extra_files(docs_target_dir: Path, extra_source_dir: Path):
 
+def copy_extra_files(docs_target_dir: Path, extra_source_dir: Path):
     if extra_source_dir.exists():
         ux.print("Copying extra files")
 
@@ -133,7 +130,6 @@ def copy_extra_files(docs_target_dir: Path, extra_source_dir: Path):
             ux.print(f" {source_file} >> {target_file}")
 
             target_file.parent.mkdir(parents=True, exist_ok=True)
-
             shutil.copy(source_file, target_file)
 
         ux.print("...copied extra files")
