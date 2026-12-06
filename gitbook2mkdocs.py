@@ -6,8 +6,6 @@
 # TODO: Proper instructions in README
 # FIXME: Links to hidden files need to be recognized
 # FIXME: There's some kind of weird bug in nav generation...
-# FIXME: Details/admonitions; foldable blocks
-# FIXME: Image captions (reference/value types)
 
 from pathlib import Path
 from argparse import ArgumentParser
@@ -60,8 +58,8 @@ asset_source_dir = Path(".gitbook/assets")
 asset_target_dir = Path("assets")
 
 # Autogen
-full_asset_targetdir = Path(docs_target_dir, asset_target_dir)
-full_asset_sourcedir = Path(docs_source_dir, asset_source_dir)
+full_asset_targetdir = docs_target_dir / asset_target_dir
+full_asset_sourcedir = docs_source_dir / asset_source_dir
 
 
 ux.print("Checking source directory...")

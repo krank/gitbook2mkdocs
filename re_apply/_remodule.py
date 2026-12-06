@@ -1,5 +1,6 @@
 import re
 
+# Base class for all plugins
 
 class ReModule:
     name = '_default'

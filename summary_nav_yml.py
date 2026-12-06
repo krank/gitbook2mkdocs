@@ -234,6 +234,10 @@ def make_nav_yml(base_dir: Path) -> Yml_dict_type:
     return yml_dict
 
 
+def remove_hidden_files(base_dir: Path, yml_dict: Yml_dict_type) -> Yml_dict_type:
+  pass
+
+
 def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
     for filename, content in yml_dict.items():
         
@@ -242,8 +246,6 @@ def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
         yml_structure: Yml_dict_type = {
             'ignore': ['*.hidden.md']
         }
-
-
 
         if full_filename.parent == base_dir:
             yml_structure["ignore"].append("SUMMARY.md")
