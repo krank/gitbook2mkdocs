@@ -52,7 +52,7 @@ def parse(
     current_title = name_trim_pattern.sub("", lines[current_line].strip())
 
     # Check if chapter
-    is_chapter = lines[current_line].strip().startswith("## ")
+    is_in_chapter = lines[current_line].strip().startswith("## ")
 
     # If title has a path, use that instead
     title_data = name_sub_pattern.match(current_title)
@@ -76,7 +76,10 @@ def parse(
     if isinstance(current_title, Path):
         current_title = current_title.as_posix()
 
+    # Will contain all entries
     yml_dict[current_title] = []
+    # Collects the parent folders of all entries; used to calculate chapter base
+    #  folders
     paths: list[Path] = []
 
     # Add a README.md entry at start of every sub-category
@@ -115,10 +118,16 @@ def parse(
             # We're going to end the current run.
             #  If we're in a chapter, fix its title by checking common
             #  path of subnodes
-            if is_chapter:
-                common_base_path = os.path.commonpath(paths)
-                new_key = Path(common_base_path, nav_filename).as_posix()
-                yml_dict[new_key] = yml_dict.pop(current_title)
+            if is_in_chapter:
+                if len(paths) > 0:
+                    common_base_path = os.path.commonpath(paths)
+                    new_key = Path(common_base_path, nav_filename).as_posix()
+                    # Change the key of the current chapter's yml_dict
+                    yml_dict[new_key] = yml_dict.pop(current_title) 
+                else:
+                    # If there are no entries at all, then we'll just pretend this
+                    #  chapter didn't happen
+                    yml_dict.pop(current_title) 
 
             # Then return to previous level, but make it repeat this line
             return (yml_dict, current_line - 1, current_indent - 1)
@@ -175,12 +184,17 @@ def parse(
                     )
                     entry_title = str(line_data.group("title")).replace("\\", "")
 
+                    # Mainly to calculate common folder parent; the chapter folder
+                    if is_in_chapter:
+                        paths.append(entry_filename.parent)
+
+
                     if ":" in entry_title:
                         entry_title = '"' + entry_title + '"'
 
                     line_to_add = ""
 
-                    # TODO: This is where we should read the frontmatter and see if hiding should be done
+                    # Read the frontmatter and see if hiding should be done
                     fullpath = base_dir / entry_filename
                     if fullpath.exists():
                         frontmatter: Yml_dict_type = fileman.read_yml_frontmatter(fullpath)
@@ -213,9 +227,6 @@ def parse(
                         line_to_add = entry_filename.name
 
                     tag_print(str(line_to_add) + "/", current_indent + 1)
-
-                    if is_chapter:
-                        paths.append(entry_filename.parent)
 
                     yml_dict[current_title].append(line_to_add)
 
