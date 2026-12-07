@@ -3,8 +3,6 @@
 # Related links:
 # - https://lukasgeiter.github.io/mkdocs-awesome-nav/
 
-# TODO: Proper instructions in README
-# FIXME: Links to hidden files need to be recognized
 # FIXME: There's some kind of weird bug in nav generation...
 
 from pathlib import Path

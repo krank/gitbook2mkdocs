@@ -4,7 +4,7 @@ from .._remodule import *
 # --------- replace ---------
 # \<h1>Heading\</h1>
 # ---------- with -----------
-# <h1\>Heading</h1\>
+# &lt;h1&gt;Heading&lt;/h1&gt;
 
 class Plugin (ReModule):
     name = 'tag'
@@ -12,9 +12,5 @@ class Plugin (ReModule):
         
     def handler(self, match:re.Match[str]) -> str:
         tag_name = str(match.group('tagname'))
-        whitelist_tags = ['br', 'p']
         
-        if tag_name in whitelist_tags:
-            return match.string
-        
-        return f'<{tag_name}\\>'
+        return f'&lt;{tag_name}&gt;'

@@ -16,7 +16,6 @@ class Plugin (ReModule):
     pattern = [
         # No brackets <>
         # TODO: Don't include images; let images module handle them
-        # re.compile(r'\[(?P<text>.*?)\]\((?P<url>(?<!<)(?P<path>[^<].*/)?(?P<filename>[^/\n\(]*?)?(?P<anchor>#.+?(?=\)))?)\)'),
         re.compile(r'\[(?P<text>.*?)\]\((?P<url>(?<!<)(?P<path>[^<][^)]*/)?(?P<filename>[^/\n\(]*?)?(?P<anchor>#.+?(?=\)))?)\)'),
         # With brackets <>
         re.compile(r'\[(?P<text>.*?)\]\(<(?P<url>(?P<path>.*/)?(?P<filename>.*?)?(?P<anchor>#.+?(?=\>))?)>\)')        
@@ -40,16 +39,6 @@ class Plugin (ReModule):
 
             # Remove periods from anchors
             link_anchor = link_anchor.replace('.', '')
-            
-            # if (isinstance(self.local_dict['file'], Path)):
-            #     fullpath = Path(self.local_dict['file']).parent \
-            #         / link_path / link_filename
-            #     if not fullpath.exists():
-            #         print(f"MISSING: {fullpath}")
-            # TODO: Detect hidden, ignore assets
-            # test = Path(link_filename)
-            # print(test.stem)
-            # # if (test.stem.endswith('.hidden')):
 
         link_url = link_path + link_filename + link_anchor
 

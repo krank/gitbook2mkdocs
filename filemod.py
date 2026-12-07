@@ -58,23 +58,7 @@ def make_replacements(
 
     # Front matter
     fm_pattern = re.compile(r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)")
-    #                       r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)"
-    # fm_pattern = re.compile(r'(?<=---)hidd')
-
-    # example = re.search(
-    #     r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)",
-    #     filedata,
-    # )
-
-    # t = example.group(0)
-
     filedata = fm_pattern.sub(lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]), filedata)
-
-    # fm_contents = fm_pattern.search(filedata)
-
-    # if fm_contents is not None:
-    #     original_frontmatter = fm_contents.group("frontmatter")
-    #     new_frontmatter = re_apply.apply(original_frontmatter, inc=["fm_hide"])
 
     # Images, figures and files
     filedata = filedata.replace(
@@ -134,9 +118,6 @@ def modify_files(
 
         md_file.write_text(filedata, encoding="utf-8")
         f_count += 1
-
-    # re_apply.set_local('images', 'assets', local_assets_dict)
-    # local_assets_dict: dict[str, str] = re_apply.get_local('images', 'assets')
 
     ux.print(f"... done modifying md-pages tree ({f_count} pages)")
     return local_assets_dict
