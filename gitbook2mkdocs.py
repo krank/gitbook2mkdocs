@@ -5,6 +5,9 @@
 
 # FIXME: There's some kind of weird bug in nav generation...
 
+# Finding "cards" block
+# (?<!\\)<table data-view=\"cards\">(?P<cards_contents>[\s\S]*?)</table>
+
 from pathlib import Path
 from argparse import ArgumentParser
 
