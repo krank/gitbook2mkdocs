@@ -1,4 +1,5 @@
 from pathlib import Path
+from assetman import Assets
 from .._remodule import *
 
 # replace gitbook file embeds to mkdocs-compatible format. e.g.
@@ -14,33 +15,51 @@ from .._remodule import *
 #   [Caption](https://example.com/example 2.pdf)
 
 
-class Plugin (ReModule):
-    name = 'file'
-    pattern = [re.compile(
-        r'{% file src=\"(?P<filename>.*)\" %}(?:\n(?P<caption>.*?)\n{% endfile %})?')]
+class Plugin(ReModule):
+    name = "file"
+    pattern = [
+        re.compile(
+            r"{% file src=\"(?P<filename>.*)\" %}(?:\n(?P<caption>.*?)\n{% endfile %})?"
+        )
+    ]
+
+    extensions_dict: dict[str, str] = {
+        ".pdf": "pdf",
+        ".xls": "excel",
+        ".xlsx": "excel",
+        ".doc": "word",
+        ".docx": "word",
+        ".ppt": "powerpoint",
+        ".pptx": "powerpoint",
+        ".odf": "odf",
+        ".csv": "csv",
+        ".mp3": "mp3",
+        ".gif": "gif",
+        ".png": "png",
+        ".jpg": "jpg",
+        ".jpeg": "jpg",
+        ".zip": "zip",
+    }
 
     def handler(self, match: re.Match[str]) -> str:
-        file_filename = Path(match.group("filename"))
-        file_caption = match.group("caption") \
-            if "caption" in match.groupdict() else ""
+        file = Path(match.group("filename"))
+        file_caption = match.group("caption") if "caption" in match.groupdict() else ""
 
-        # if 'assets' in locals:
-        if 'assets' in self.local_dict \
-                and isinstance(self.local_dict['assets'], dict):
+        Assets.add_asset_file(file, False)
+        
+        icon = f"fontawesome-regular-file"
+        if file.suffix in self.extensions_dict:
+            icon = icon + "-" + self.extensions_dict[file.suffix]
+            
+        
+        # TODO: It would be very nice indeed to have some file icon support up in here
 
-            # If there was type coersion or checking, I'd be able to do this
-            #  without resorting to "ignore this error". Just trust me, bro
-            # pyright: ignore[reportUnknownVariableType]
-            local_assets: dict[str, str] = self.local_dict['assets'] # type: ignore
-
-            if file_filename.name not in local_assets:
-                local_assets[file_filename.name] = file_filename.name
-                
-            self.local_dict['assets'] = local_assets
-
-        else:
-            raise Exception("File module doesn't have the assets dict")
-
-        return '!!! file' \
-            + f'\n    [{file_filename.name}]({file_filename})' \
-            + (f'\n    {file_caption}' if file_caption != None else "")
+        return (
+            "!!! file"
+            + f"\n    ## :{icon}: [{file.name}]({file})"
+            + (
+                f"\n\n    **Description:** {file_caption}"
+                if file_caption != None
+                else ""
+            )
+        )

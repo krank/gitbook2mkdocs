@@ -1,6 +1,7 @@
 from .._remodule import *
 from textwrap import indent
-
+from assetman import Assets
+from pathlib import Path
 
 class Plugin(ReModule):
     name = "cards"
@@ -26,8 +27,6 @@ class Plugin(ReModule):
 
         col_image = -1
         col_link = -1
-        image_url = ""
-        link_url = ""
 
         content_lines: list[str] = []
 
@@ -43,31 +42,46 @@ class Plugin(ReModule):
                 col_link = index
 
         # Go through all rows
-        for index, row in enumerate(row_matches):
-            entry_lines: list[str] = []
-            cell_matches: list[str] = self.td_pattern.findall(row)
-            if len(cell_matches) == 0 or len(cell_matches) != len(header_matches):
-                continue
+        for row in row_matches:
+            row_string = self.row_handler(row, len(header_matches), col_image, col_link);
+            if row_string is None: continue
 
-            for index, cell in enumerate(cell_matches):
-                if index == col_image:
-                    image_url = self.a_pattern.findall(cell_matches[col_image][1])[0]
-                elif index == col_link:
-                    link_url = self.a_pattern.findall(cell_matches[col_link][1])[0]
-                else:
-                    entry_lines.append(cell[1])
-
-            if col_image >= 0:
-                entry_lines.insert(0, f"![{image_url}]({image_url})")
-            if col_link >= 0:
-                entry_lines.append(f"[:octicons-arrow-right-24: {link_url}]({link_url})")
-
-            row_string: str = (
-                indent(entry_lines[0], "-   ")
-                + "\n\n"
-                + indent("\n\n".join(entry_lines[1:]), "    ")
-            )
             content_lines.append(row_string)
 
-        # FIXME: Some dirty bastard keeps stealing my </div>
         return f'<div class="grid cards" markdown>\n\n{"\n\n".join(content_lines)}\n\n</div>'
+
+    def row_handler(
+        self, row: str, num_headers: int, col_image: int, col_link: int
+    ) -> str | None:
+        
+        entry_lines: list[str] = []
+        cell_matches: list[str] = self.td_pattern.findall(row)
+
+        if len(cell_matches) == 0 or len(cell_matches) != num_headers:
+            return None
+
+        image_url = ""
+        link_url = ""
+        
+        for index, cell in enumerate(cell_matches):
+            if index == col_image:
+                # Find the image url; for some reason it's a link
+                image_url = self.a_pattern.findall(cell_matches[col_image][1])[0]
+                # Add to asset library, get an asset-compatible name
+                image_url = Assets.add_asset_file(Path(image_url), True)
+            elif index == col_link:
+                link_url = self.a_pattern.findall(cell_matches[col_link][1])[0]
+            else:
+                entry_lines.append(cell[1])
+
+        if col_image >= 0:
+            entry_lines.insert(0, f"![{image_url}]({image_url})")
+        if col_link >= 0:
+            entry_lines.append("---")
+            entry_lines.append(f"[:octicons-arrow-right-24: {link_url}]({link_url})")
+
+        return (
+            indent(entry_lines[0], "-   ")
+            + "\n\n"
+            + indent("\n\n".join(entry_lines[1:]), "    ")
+        )

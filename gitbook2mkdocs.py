@@ -18,6 +18,7 @@ import filemod
 import summary_nav_yml
 import fileman
 import ux
+from assetman import Assets
 
 
 # region HANDLE ARGUMENTS ######################################################
@@ -80,14 +81,14 @@ else:
 # COPY FILES -------------------------------------------------------------------
 
 ux.header('Copying files...')
-fileman.copy_files(docs_source_dir, docs_target_dir, full_asset_targetdir)
+fileman.copy_files(docs_source_dir, docs_target_dir)
 
 
 # MODIFY FILES -----------------------------------------------------------------
 
 ux.header('Modifying files...')
-# Recursive replace in all *.md, extracting an assets dictionary
-assets_dict = filemod.modify_files(
+# Recursive replace in all *.md
+filemod.modify_files(
     docs_target_dir, asset_source_dir, asset_target_dir)
 
 
@@ -104,10 +105,9 @@ ux.header('Copy and rename assets...')
 
 # fileman.write_assets_json(docs_source_dir, assets_dict)
 
-ux.print(f'\nFound {len(assets_dict)} assets')
+ux.print(f'\nFound {len(Assets.assets_dict)} assets')
 
-fileman.copy_assets(assets_dict, full_asset_sourcedir, full_asset_targetdir)
-
+Assets.copy_assets(full_asset_sourcedir, full_asset_targetdir)
 
 # FINISHING TOUCHES ------------------------------------------------------------
 

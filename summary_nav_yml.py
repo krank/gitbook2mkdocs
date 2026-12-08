@@ -6,7 +6,6 @@ import yaml
 from pathlib import Path
 
 import ux
-import fileman
 
 Yml_dict_type = dict[str, list[str | dict[str, str]]]
 
@@ -22,6 +21,18 @@ name_sub_pattern = re.compile(r"\[(?P<title>.*)\]\((?P<filename>.*.md)\)")
 flag_tag_write = False
 flag_include_star = True
 flag_always_use_titles = True
+
+def read_yml_frontmatter(mdfile: Path) -> Yml_dict_type:
+
+    pattern = re.compile(r"^---\n(?P<frontmatter>[\S\s]*?)\n---")
+
+    match = pattern.match(mdfile.read_text())
+
+    if match and match.group("frontmatter"):
+        yml: Yml_dict_type = yaml.safe_load(match.group("frontmatter"))
+        return yml
+
+    return {}
 
 
 def tag_print(text: str, indent: int) -> None:
@@ -197,7 +208,7 @@ def parse(
                     # Read the frontmatter and see if hiding should be done
                     fullpath = base_dir / entry_filename
                     if fullpath.exists():
-                        frontmatter: Yml_dict_type = fileman.read_yml_frontmatter(fullpath)
+                        frontmatter: Yml_dict_type = read_yml_frontmatter(fullpath)
                         if (
                             len(frontmatter) > 0
                             and "hide" in frontmatter

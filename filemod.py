@@ -3,14 +3,11 @@ from pathlib import Path
 from textwrap import indent
 import uuid
 
-from fileman import Asset_dict_type
 import ux
 
 import re_apply
 
 # Local globals
-local_assets_dict: Asset_dict_type = {}
-
 code_block_dict: dict[str, str] = {}
 
 
@@ -46,62 +43,57 @@ def code_uuid_to_block(match: re.Match[str]) -> str:
 
 # ##############################################################################
 
+# Now I really wish I'd documented this better. Why are these here? Especially the div one?
+gb_removals = re.compile(r"{% tabs %}|{% endtabs %}|{% endembed %}")
+# gb_removals = re.compile(r"{% tabs %}|{% endtabs %}|{% endembed %}|<\/?div>")
 
-gb_removals = re.compile(r"{% tabs %}|{% endtabs %}|{% endembed %}|<\/?div>")
 
-
-def make_replacements(
-    filedata: str, asset_source_dir: Path, asset_target_dir: Path
+def make_replacements_in_file(
+    file_contents: str, asset_source_dir: Path, asset_target_dir: Path
 ) -> str:
-
-    global local_assets_dict
 
     # Front matter
     fm_pattern = re.compile(r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)")
-    filedata = fm_pattern.sub(lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]), filedata)
+    file_contents = fm_pattern.sub(lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]), file_contents)
 
     # Images, figures and files
-    filedata = filedata.replace(
+    file_contents = file_contents.replace(
         asset_source_dir.as_posix(), asset_target_dir.as_posix()
     )
 
     # Symbol replacements
-    filedata = filedata.replace("&#x20;", " ")
+    file_contents = file_contents.replace("&#x20;", " ")
 
     # Reset dict of uuids and code block contents
     global code_block_dict
     code_block_dict = {}
 
     # Fix code blocks
-    filedata = re_apply.apply(filedata, inc=["code"])
+    file_contents = re_apply.apply(file_contents, inc=["code"])
 
     # Replace all code blocks' contents with uuids
-    filedata = gb_codeblock_pattern.sub(code_block_to_uuid, filedata)
+    file_contents = gb_codeblock_pattern.sub(code_block_to_uuid, file_contents)
 
     # Apply a bunch of replacements (code, tags, etc)
-    filedata = re_apply.apply(filedata, exc=["code", "fm_hide"])
+    file_contents = re_apply.apply(file_contents, exc=["code", "fm_hide"])
 
     # Replace uuids within code blocks with their contents
-    filedata = gb_codeblock_pattern.sub(code_uuid_to_block, filedata)
+    file_contents = gb_codeblock_pattern.sub(code_uuid_to_block, file_contents)
 
     # Stuff to remove
-    filedata = gb_removals.sub("", filedata)
+    file_contents = gb_removals.sub("", file_contents)
 
     # https://www.markdownguide.org/basic-syntax/#line-break-best-practices
-    filedata = filedata.replace("\\\n", "  \n")
+    file_contents = file_contents.replace("\\\n", "  \n")
 
-    return filedata
+    return file_contents
 
 
 def modify_files(
     docs_target_dir: Path, asset_source_dir: Path, asset_target_dir: Path
-) -> Asset_dict_type:
-    local_assets_dict.clear()
+):
 
     ux.print(f"\nStarting to modify md-pages in {docs_target_dir} ...")
-
-    re_apply.set_local("images", "assets", local_assets_dict)
-    re_apply.set_local("file", "assets", local_assets_dict)
 
     f_count = 0
 
@@ -112,12 +104,11 @@ def modify_files(
         ux.print(f" parsing: {md_file}")
         re_apply.set_local("link", "file", md_file)
 
-        filedata = md_file.read_text(encoding="utf-8")
+        file_contents = md_file.read_text(encoding="utf-8")
 
-        filedata = make_replacements(filedata, asset_source_dir, asset_target_dir)
+        file_contents = make_replacements_in_file(file_contents, asset_source_dir, asset_target_dir)
 
-        md_file.write_text(filedata, encoding="utf-8")
+        md_file.write_text(file_contents, encoding="utf-8")
         f_count += 1
 
     ux.print(f"... done modifying md-pages tree ({f_count} pages)")
-    return local_assets_dict
