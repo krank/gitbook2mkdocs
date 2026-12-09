@@ -1,6 +1,8 @@
 from pathlib import Path
+from assetman import Assets
 from .._remodule import *
 
+# TODO Fix this comment
 # replace gitbook code blocks to mkdocs-compatible format. e.g.
 # --------- replace ---------
 # {% code title="filename.cs" lineNumbers="true" %}
@@ -41,24 +43,9 @@ class Plugin (ReModule):
         img_caption = match.group(
             "caption") if "caption" in match.groupdict() else ""
 
-        # if 'assets' in locals:
-        if 'assets' in self.local_dict \
-                and isinstance(self.local_dict['assets'], dict):
+        # Get or set filename from/in Assets dictionary
+        img_new_filename = Assets.add_asset_file(img_filename, True)
 
-            # If there was type coersion or checking, I'd be able to do this
-            #  without resorting to "ignore this error". Just trust me, bro
-            # pyright: ignore[reportUnknownVariableType]
-            local_assets: dict[str, str] = self.local_dict['assets'] # type: ignore
-
-            img_index = len(local_assets) + 1
-            img_new_filename = f'image-{img_index}{img_filename.suffix}'
-
-            if img_filename.name not in local_assets:
-                local_assets[img_filename.name] = img_new_filename
-
-            self.local_dict['assets'] = local_assets
-        else:
-            raise Exception("Images module doesn't have the assets dict")
-
-        return f'![{img_alt}]({img_filename.parent.as_posix()}/{img_new_filename})\n' \
+        # TODO: Take a good look at the folder here. Are we sure it's correct?
+        return f'![{img_alt}]({img_new_filename})\n' \
             + (f'/// caption\n{img_caption}\n///\n' if img_caption != "" else '')

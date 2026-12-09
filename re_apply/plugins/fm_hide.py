@@ -9,7 +9,6 @@ class Plugin(ReModule):
     def handler(self, match: re.Match[str]) -> str:
         value = match.group("value")
         if value == "true":
-            options = "  - navigation"
             return "hide:" + indent(
                 dedent(f"""
                   - navigation

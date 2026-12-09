@@ -20,6 +20,7 @@ plugins_to_use: list[str] = ['tag',
                              'file',
                              'listitem',
                              'foldable',
+                             'cards',
                              'fm_hide'
                              ]
 

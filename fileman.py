@@ -1,5 +1,4 @@
 import shutil
-import urllib.parse
 from pathlib import Path
 
 import ux
@@ -7,11 +6,8 @@ import ux
 Asset_dict_type = dict[str, str]
 
 
-
-
-
 def copy_files(
-    docs_source_dir: Path, docs_target_dir: Path, full_asset_target_dir: Path
+    docs_source_dir: Path, docs_target_dir: Path
 ):
 
     # Delete target dir
@@ -51,54 +47,8 @@ def copy_files(
 
     else:
 
-        # TODO: Why is this line about asset target dir here?
-
-        ux.print(f"... please delete {full_asset_target_dir}")
-
         ux.print("Aborting!")
-
         exit()
-
-
-def copy_assets(
-    assets_dict: Asset_dict_type, full_asset_sourcedir: Path, full_asset_targetdir: Path
-):
-
-    ux.print(f"Creating asset directory {full_asset_targetdir}")
-
-    full_asset_targetdir.mkdir(parents=True, exist_ok=True)
-
-    # Copy and rename assets used in md-pages
-
-    ux.print("\nStarting renaming and copying assets ...")
-
-    if full_asset_sourcedir.exists():
-
-        for original_name, new_name in assets_dict.items():
-
-            # First decode html-entities
-
-            original_name = urllib.parse.unquote(original_name)
-
-            ux.print(f" {original_name} >> {new_name}")
-
-            # Prep new full names including paths
-            full_original_name = full_asset_sourcedir / original_name
-            full_new_name = full_asset_targetdir / new_name
-
-            # Check if image exists with html-entities name
-
-            if full_original_name.exists():
-                shutil.copy(str(full_original_name), str(full_new_name))
-
-            else:
-                ux.print(f" ... missing: {full_original_name}")
-
-        ux.print(f"... all {len(assets_dict)} assets renamed and copied")
-
-    else:
-        ux.print(f"... could not copy assets to {full_asset_targetdir}")
-
 
 def copy_extra_files(docs_target_dir: Path, extra_source_dir: Path):
     if extra_source_dir.exists():
