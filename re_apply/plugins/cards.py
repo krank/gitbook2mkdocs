@@ -60,8 +60,8 @@ class Plugin(ReModule):
         if len(cell_matches) == 0 or len(cell_matches) != num_headers:
             return None
 
-        image_url = ""
-        link_url = ""
+        image_url = Path()
+        link_url = Path()
         
         for index, cell in enumerate(cell_matches):
             if index == col_image:
@@ -75,7 +75,7 @@ class Plugin(ReModule):
                 entry_lines.append(cell[1])
 
         if col_image >= 0:
-            entry_lines.insert(0, f"![{image_url}]({image_url})")
+            entry_lines.insert(0, f"![{image_url.as_posix()}]({image_url.as_posix()})")
         if col_link >= 0:
             entry_lines.append("---")
             entry_lines.append(f"[:octicons-arrow-right-24:]({link_url}){{ .md-button .md-button--primary }}")

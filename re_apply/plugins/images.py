@@ -47,5 +47,5 @@ class Plugin (ReModule):
         img_new_filename = Assets.add_asset_file(img_filename, True)
 
         # TODO: Take a good look at the folder here. Are we sure it's correct?
-        return f'![{img_alt}]({img_new_filename})\n' \
+        return f'![{img_alt}]({img_new_filename.as_posix()})\n' \
             + (f'/// caption\n{img_caption}\n///\n' if img_caption != "" else '')

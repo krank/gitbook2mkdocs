@@ -56,6 +56,7 @@ def make_replacements_in_file(
     fm_pattern = re.compile(r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)")
     file_contents = fm_pattern.sub(lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]), file_contents)
 
+    # TODO: Does this even do anything?
     # Images, figures and files
     file_contents = file_contents.replace(
         asset_source_dir.as_posix(), asset_target_dir.as_posix()
