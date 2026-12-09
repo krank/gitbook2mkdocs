@@ -20,7 +20,7 @@ name_sub_pattern = re.compile(r"\[(?P<title>.*)\]\((?P<filename>.*.md)\)")
 # Set flags
 flag_tag_write = False
 flag_include_star = True
-flag_always_use_titles = True
+
 
 def read_yml_frontmatter(mdfile: Path) -> Yml_dict_type:
 
@@ -62,7 +62,7 @@ def parse(
     # Preliminary current title
     current_title = name_trim_pattern.sub("", lines[current_line].strip())
 
-    # Check if chapter
+    # Check if (start of) chapter
     is_in_chapter = lines[current_line].strip().startswith("## ")
 
     # If title has a path, use that instead
@@ -81,14 +81,15 @@ def parse(
     if current_indent == 0:
         current_title = nav_filename
 
-    # --------------------------------------------------------------------------
-    # Prep
-
     if isinstance(current_title, Path):
         current_title = current_title.as_posix()
 
-    # Will contain all entries
+    # --------------------------------------------------------------------------
+    # Prep
+
+    # Will contain all entries for the current title (chapter or sub-heading)
     yml_dict[current_title] = []
+
     # Collects the parent folders of all entries; used to calculate chapter base
     #  folders
     paths: list[Path] = []
@@ -100,7 +101,7 @@ def parse(
 
     tag_print(current_title, current_indent)
 
-    current_line += 1
+    current_line += 1  ## The heading is done, go to the next
 
     # --------------------------------------------------------------------------
     # Loop through lines
@@ -118,6 +119,10 @@ def parse(
         line_trimmed = name_trim_pattern.sub("", line.strip())
         line_indent = int(1 + (len(line) - len(line.strip())) / 2)
 
+        # HACK: If we're outside a chapter, count the line's indent as one less. Needs further testing.
+        if not is_in_chapter:
+            line_indent -= 1
+
         # ----------------------------------------------------------------------
         # Handle recursion level & sectioning
 
@@ -134,11 +139,11 @@ def parse(
                     common_base_path = os.path.commonpath(paths)
                     new_key = Path(common_base_path, nav_filename).as_posix()
                     # Change the key of the current chapter's yml_dict
-                    yml_dict[new_key] = yml_dict.pop(current_title) 
+                    yml_dict[new_key] = yml_dict.pop(current_title)
                 else:
                     # If there are no entries at all, then we'll just pretend this
                     #  chapter didn't happen
-                    yml_dict.pop(current_title) 
+                    yml_dict.pop(current_title)
 
             # Then return to previous level, but make it repeat this line
             return (yml_dict, current_line - 1, current_indent - 1)
@@ -168,7 +173,8 @@ def parse(
             # If the line is more indented than the current run's level
             #  recurse into a new run, including the previous line as the first
 
-            if line_indent > current_indent and current_indent > 0:
+            # if line_indent > current_indent and current_indent > 0:
+            if line_indent > current_indent:
                 yml_dict, current_line, current_indent = parse(
                     base_dir, yml_dict, lines, current_line - 1, current_indent + 1
                 )
@@ -176,7 +182,8 @@ def parse(
             # If the line is less indented than the current run's level
             #  return back to previous level
 
-            elif line_indent < current_indent and current_indent > 0:
+            # elif line_indent < current_indent and current_indent > 0:
+            elif line_indent < current_indent:
                 tag_print("/" + current_title, current_indent)
                 return (yml_dict, current_line - 1, current_indent - 1)
 
@@ -199,7 +206,6 @@ def parse(
                     if is_in_chapter:
                         paths.append(entry_filename.parent)
 
-
                     if ":" in entry_title:
                         entry_title = '"' + entry_title + '"'
 
@@ -217,22 +223,17 @@ def parse(
                             current_line += 1
                             continue
 
-                    # For subsections, don't add the readme, add the last
+                    # For *subsections* that are *inside chapters*, don't add the readme, add the last
                     #  section of the path instead, with the title
                     #    Chapter
                     #    ⌞ Subsection (Uses README entry, should be entered as just the directory)
                     #      ⌞ Page
                     if (
                         entry_filename.name == "README.md"
-                        and entry_filename.parents
-                        and current_indent > 0
+                        and len(entry_filename.parent.parts) > 0
                     ):
                         line_to_add = {entry_title: entry_filename.parent.name}
 
-                    elif (
-                        flag_always_use_titles
-                    ):  # TODO: Check what was the point of this
-                        line_to_add = {entry_title: entry_filename.as_posix()}
                     else:
                         # Default - just use the file name
                         line_to_add = entry_filename.name
@@ -253,7 +254,7 @@ def parse(
     # Final cleanup after last line
 
     # If we're in a chapter, close it properly pls
-    if current_indent > 0:
+    if current_indent > 0 and is_in_chapter:
         common_base_path = os.path.commonpath(paths)
         new_key = Path(common_base_path, nav_filename).as_posix()
         yml_dict[new_key] = yml_dict.pop(current_title)
@@ -277,6 +278,7 @@ def make_nav_yml(base_dir: Path) -> Yml_dict_type:
 
     return yml_dict
 
+
 def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
     # Go through all .nav.yml files that should be created,
     # create them one by one
@@ -289,7 +291,7 @@ def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
 
         yml_structure["nav"] = nav_content
 
-        if flag_include_star: # TODO: Consider removing wildcards altogether
+        if flag_include_star:  # TODO: Consider removing wildcards altogether
             yml_structure["nav"].append("*")
 
         # Serialize dictionary to yml format, and fix all 's to "s
@@ -305,13 +307,11 @@ def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
 
 
 def generate_nav_ymls(
-    base_dir: Path, include_star: bool = False, always_use_titles: bool = False
+    base_dir: Path, include_star: bool = False
 ):
     global flag_include_star
-    global flag_always_use_titles
 
     flag_include_star = include_star
-    flag_always_use_titles = always_use_titles
 
     yml_dict = make_nav_yml(base_dir)
     create_files(base_dir, yml_dict)
