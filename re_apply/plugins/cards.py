@@ -78,7 +78,7 @@ class Plugin(ReModule):
             entry_lines.insert(0, f"![{image_url}]({image_url})")
         if col_link >= 0:
             entry_lines.append("---")
-            entry_lines.append(f"[:octicons-arrow-right-24: {link_url}]({link_url})")
+            entry_lines.append(f"[:octicons-arrow-right-24:]({link_url}){{ .md-button .md-button--primary }}")
 
         return (
             indent(entry_lines[0], "-   ")
