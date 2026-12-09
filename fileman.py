@@ -1,7 +1,4 @@
-import json
-import re
 import shutil
-import yaml
 import urllib.parse
 from pathlib import Path
 
@@ -10,17 +7,7 @@ import ux
 Asset_dict_type = dict[str, str]
 
 
-def read_yml_frontmatter(mdfile: Path) -> dict[str, object]:
 
-    pattern = re.compile(r"^---\n(?P<frontmatter>[\S\s]*?)\n---")
-
-    match = pattern.match(mdfile.read_text())
-
-    if match and match.group("frontmatter"):
-        yml: dict[str, object] = yaml.safe_load(match.group("frontmatter"))
-        return yml
-
-    return {}
 
 
 def copy_files(
