@@ -14,9 +14,9 @@ Yml_dict_type = dict[str, list[str | dict[str, str]]]
 
 list()
 
-type Yml = str | dict[str, Yml] | list[str|Yml]
+type Yml = str | dict[str, Yml] | list[str | Yml]
 
-type Yml_nav_type = list[str | dict[str,str] | dict[str,Yml_nav_type]]
+type Yml_nav_type = list[str | dict[str, str] | dict[str, Yml_nav_type]]
 
 # Type "dict[str, list[str]]" is not assignable to declared type "Yml_nav_type"
 
@@ -33,6 +33,7 @@ flag_tag_write = False
 flag_include_star = True
 flag_always_use_titles = True
 
+
 def read_yml_frontmatter(mdfile: Path) -> Yml_dict_type:
 
     pattern = re.compile(r"^---\n(?P<frontmatter>[\S\s]*?)\n---")
@@ -45,6 +46,7 @@ def read_yml_frontmatter(mdfile: Path) -> Yml_dict_type:
 
     return {}
 
+
 def tag_print(text: str, indent: int) -> None:
     global flag_tag_write
     global tag_output_file
@@ -56,6 +58,7 @@ def tag_print(text: str, indent: int) -> None:
             tag_output_file.unlink()
         with tag_output_file.open("a", encoding="utf-8") as file:
             file.write(line + "\n")
+
 
 # def parse_recursive(
 #     base_dir: Path,
@@ -143,11 +146,11 @@ def tag_print(text: str, indent: int) -> None:
 #                     common_base_path = os.path.commonpath(paths)
 #                     new_key = Path(common_base_path, nav_filename).as_posix()
 #                     # Change the key of the current chapter's yml_dict
-#                     yml_dict[new_key] = yml_dict.pop(current_title) 
+#                     yml_dict[new_key] = yml_dict.pop(current_title)
 #                 else:
 #                     # If there are no entries at all, then we'll just pretend this
 #                     #  chapter didn't happen
-#                     yml_dict.pop(current_title) 
+#                     yml_dict.pop(current_title)
 
 #             # Then return to previous level, but make it repeat this line
 #             return (yml_dict, current_line - 1, current_indent - 1)
@@ -270,12 +273,13 @@ def tag_print(text: str, indent: int) -> None:
 #     tag_print("/" + current_title, current_indent)
 #     return (yml_dict, current_line, current_indent - 1)
 
+
 def parse_recursive(
     base_dir: Path,
     lines: list[str],
     current_line: int = 0,
     current_indent: int = 0,
-) -> tuple[Yml, int]: # yml_nav, current_line
+) -> tuple[Yml, int]:  # yml_nav, current_line
 
     # Local yml structure
     yml_nav: Yml = []
@@ -291,8 +295,22 @@ def parse_recursive(
             item_title = lineparts.group("title")
             item_filepath = lineparts.group("filepath")
 
+            # TODO: Check for hiding
+            # TODO: Check for subgroups
+
             yml_nav.append(item_filepath)
-            
+        elif line.startswith("## "):
+            # If there's a chapter start and we're already in an indent, exit
+            #  so we can run the new chapter separately
+            if current_indent > 0:
+                return (yml_nav, current_line - 1)
+            else:
+                chapter_title = line[3:]
+                chapter_yml, current_line = parse_recursive(
+                    base_dir, lines, current_line + 1, current_indent + 1
+                )
+                yml_nav.append({chapter_title: chapter_yml})
+
         current_line += 1
 
     # Base functionality
@@ -323,6 +341,7 @@ def parse_recursive(
 
     return (yml_nav, current_line)
 
+
 def make_nav_yml(base_dir: Path) -> Yml:
     summary_full_filename = base_dir / summary_filename
 
@@ -337,7 +356,8 @@ def make_nav_yml(base_dir: Path) -> Yml:
 
     return result[0]
 
-def create_file(base_dir: Path, yml_nav_structure: Yml) -> None:
+
+def save_to_file(base_dir: Path, yml_nav_structure: Yml) -> None:
     full_nav_filename = base_dir / nav_filename
     yml_structure: Yml = {"ignore": ["SUMMARY.md"]}
 
@@ -352,7 +372,7 @@ def create_file(base_dir: Path, yml_nav_structure: Yml) -> None:
         ux.print(f" Created {full_nav_filename}")
     except:
         ux.print(f" Failed to create {full_nav_filename}")
-    
+
 
 def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
     # Go through all .nav.yml files that should be created,
@@ -366,7 +386,7 @@ def create_files(base_dir: Path, yml_dict: Yml_dict_type) -> None:
 
         yml_structure["nav"] = nav_content
 
-        if flag_include_star: # TODO: Consider removing wildcards altogether
+        if flag_include_star:  # TODO: Consider removing wildcards altogether
             yml_structure["nav"].append("*")
 
         # Serialize dictionary to yml format, and fix all 's to "s
@@ -391,7 +411,7 @@ def generate_nav_ymls(
     flag_always_use_titles = always_use_titles
 
     yml_nav_structure = make_nav_yml(base_dir)
-    create_file(base_dir, yml_nav_structure)
+    save_to_file(base_dir, yml_nav_structure)
 
     # create_files(base_dir, yml_dict)
     ux.print(f"... {len(yml_nav_structure)} nav yml files created")
