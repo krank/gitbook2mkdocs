@@ -3,14 +3,6 @@
 # Related links:
 # - https://lukasgeiter.github.io/mkdocs-awesome-nav/
 
-# FIXME: There's some kind of weird bug in nav generation...
-
-# Finding "cards" block
-# (?<!\\)<table data-view=\"cards\">(?P<cards_contents>[\s\S]*?)</table>
-
-# th med attribut som komplett string
-# <th(?: (?<= )(?P<attributes>[\S\s]+?))?>(?P<text>.*?)</th>
-
 from pathlib import Path
 from argparse import ArgumentParser
 

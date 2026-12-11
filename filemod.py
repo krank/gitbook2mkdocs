@@ -20,10 +20,11 @@ gb_codeblock_pattern = re.compile(r"(?P<indent> *?)```(?P<content>[\S\s]*?)```")
 
 def code_block_to_uuid(match: re.Match[str]) -> str:
     block_content = str(match.group("content"))
+    block_indent = str(match.group("indent"))
     block_uuid = str(uuid.uuid4())
     code_block_dict[block_uuid] = block_content
 
-    return f"```{block_uuid}```"
+    return f"{block_indent}```{block_uuid}```"
 
 
 def code_uuid_to_block(match: re.Match[str]) -> str:
@@ -35,7 +36,7 @@ def code_uuid_to_block(match: re.Match[str]) -> str:
         block_content = block_uuid
 
     # Take the opportunity to match indent of all lines
-    return indent(f"```{block_content}```", block_indent)
+    return f"{block_indent}```{block_content}```"
 
 
 # endregion ####################################################################
