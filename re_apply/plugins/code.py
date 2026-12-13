@@ -1,9 +1,9 @@
-from textwrap import indent, dedent
+from textwrap import indent
 from .._remodule import *
 
 # replace gitbook code blocks to mkdocs-compatible format. e.g.
 # --------- replace ---------
-# {% code title="filename.cs" lineNumbers="true" expandable="true"%}
+# {% code title="filename.cs" lineNumbers="true""%}
 # ``` csharp
 #  some code
 # ```
@@ -12,6 +12,7 @@ from .._remodule import *
 # ``` csharp title="filename.cs" linenums="1"
 # some code
 # ```
+# also if expandable="true", wrap in an expandable admonition block
 
 
 class Plugin(ReModule):
@@ -31,10 +32,6 @@ class Plugin(ReModule):
 
         codeblock_headers = [codeblock_language]
 
-        # TODO: Check if the following exists and how they work in gitbook:
-        #  starting at line x:: Nope
-        #  highlighting lines:: Makes everything shit (using html tags)
-
         codeblock_parameters = str(match.group("params"))
         expandable = False
         for match in self.re_param.findall(codeblock_parameters):
@@ -53,7 +50,6 @@ class Plugin(ReModule):
 
         codeblock_string = f"``` {' '.join(codeblock_headers)}\n{codeblock_code}```"
 
-                # f'??? "{codeblock_title}"\n{indent(codeblock_string, "    ")}'
         if expandable:
             codeblock_string = (
                 f'??? "{codeblock_title}"\n{indent(codeblock_string, "    ")}'

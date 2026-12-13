@@ -1,6 +1,6 @@
 import re
 from pathlib import Path
-from textwrap import indent
+from textwrap import indent, dedent
 import uuid
 
 import ux
@@ -10,12 +10,25 @@ import re_apply
 # Local globals
 code_block_dict: dict[str, str] = {}
 
-
-# region Declare regexp patterns & result handlers #############################
-################################################################################
-
-
 gb_codeblock_pattern = re.compile(r"(?P<indent> *?)```(?P<content>[\S\s]*?)```")
+
+
+def set_firstline_indent(text: str, firstline_indent: int, main_indent: int) -> str:
+    parts = text.split("\n", maxsplit=1)
+
+    if len(parts) == 1:
+        return indent(dedent(parts[0]), " " * firstline_indent)
+
+    firstline, main_text = parts
+
+    if firstline_indent < 0:
+        firstline_indent = 0
+        main_indent += abs(firstline_indent)
+
+    firstline = indent(dedent(firstline.rstrip()), " " * firstline_indent)
+    main_text = indent(dedent(main_text), " " * main_indent)
+
+    return firstline + "\n" + main_text
 
 
 def code_block_to_uuid(match: re.Match[str]) -> str:
@@ -36,17 +49,23 @@ def code_uuid_to_block(match: re.Match[str]) -> str:
         block_content = block_uuid
 
     # Take the opportunity to match indent of all lines
-    return f"{block_indent}```{block_content}```"
+
+    block_content = f"```{block_content}```"
+
+    if "\n" in block_content:
+        block_content = set_firstline_indent(
+            block_content, len(block_indent), len(block_indent)
+        )
+
+    return block_content
 
 
-# endregion ####################################################################
-# ===============================================================================
 
 # ##############################################################################
 
-# Now I really wish I'd documented this better. Why are these here? Especially the div one?
+# TODO: Now I really wish I'd documented this better. What the heck is "endembed"? Embedded?
+# We don't really need or use the tabs/endtabs; individual {% tab %} tags are enough
 gb_removals = re.compile(r"{% tabs %}|{% endtabs %}|{% endembed %}")
-# gb_removals = re.compile(r"{% tabs %}|{% endtabs %}|{% endembed %}|<\/?div>")
 
 
 def make_replacements_in_file(
@@ -55,10 +74,12 @@ def make_replacements_in_file(
 
     # Front matter
     fm_pattern = re.compile(r"(?<=^---\n)(?P<frontmatter>[\s\S]*?)(?=\n---)")
-    file_contents = fm_pattern.sub(lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]), file_contents)
+    file_contents = fm_pattern.sub(
+        lambda match: re_apply.apply(match.group("frontmatter"), inc=["fm_hide"]),
+        file_contents,
+    )
 
-    # TODO: Does this even do anything?
-    # Images, figures and files
+    # Images, figures and files; point to the new assets directory
     file_contents = file_contents.replace(
         asset_source_dir.as_posix(), asset_target_dir.as_posix()
     )
@@ -91,9 +112,7 @@ def make_replacements_in_file(
     return file_contents
 
 
-def modify_files(
-    docs_target_dir: Path, asset_source_dir: Path, asset_target_dir: Path
-):
+def modify_files(docs_target_dir: Path, asset_source_dir: Path, asset_target_dir: Path):
 
     ux.print(f"\nStarting to modify md-pages in {docs_target_dir} ...")
 
@@ -108,7 +127,9 @@ def modify_files(
 
         file_contents = md_file.read_text(encoding="utf-8")
 
-        file_contents = make_replacements_in_file(file_contents, asset_source_dir, asset_target_dir)
+        file_contents = make_replacements_in_file(
+            file_contents, asset_source_dir, asset_target_dir
+        )
 
         md_file.write_text(file_contents, encoding="utf-8")
         f_count += 1

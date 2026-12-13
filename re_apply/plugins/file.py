@@ -11,7 +11,7 @@ from .._remodule import *
 # ---------- with -----------
 # !!! file
 #   [](https://example.com/example.pdf)
-# # !!! file
+# !!! file
 #   [Caption](https://example.com/example 2.pdf)
 
 
@@ -50,9 +50,6 @@ class Plugin(ReModule):
         icon = f"fontawesome-regular-file"
         if file.suffix in self.extensions_dict:
             icon = icon + "-" + self.extensions_dict[file.suffix]
-            
-        
-        # TODO: It would be very nice indeed to have some file icon support up in here
 
         return (
             "!!! file"
