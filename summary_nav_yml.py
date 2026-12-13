@@ -42,7 +42,7 @@ def parse_recursive(
 
         # Check for * (items)
         if lineparts:
-            item_title = lineparts.group("title")
+            item_title = lineparts.group("title").replace("\\", "")
             item_filepath = lineparts.group("filepath")
 
             # Check for hiding
